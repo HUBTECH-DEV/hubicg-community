@@ -1,0 +1,39 @@
+{
+  "schema": "hubicg.station.package/1",
+  "packageVersion": "2.0.0",
+  "minimumEngineVersion": "1.1.0",
+  "contracts": {
+    "events": "hubicg.station.event/1",
+    "answers": "hubicg.station.answers/1"
+  },
+  "files": [
+    {
+      "path": "app/bin/hubicg-station.txt",
+      "kind": "program",
+      "sha256": "fb4d702f3ae00748fede64a9490d951e6abfc18302a8161384f5b8cb38b2eda5",
+      "size": 11,
+      "mode": "0755"
+    },
+    {
+      "path": "app/share/release.txt",
+      "kind": "program",
+      "sha256": "d71f8fd1aafb7e736c40ea7cfd041aae2d82ad72b5fcebe195637711d622a7f1",
+      "size": 12,
+      "mode": "0644"
+    },
+    {
+      "path": "app/share/runtime.json",
+      "kind": "program",
+      "sha256": "19fc32c81cfecb1363c6db9b9aabddf981ff13f06c8e70bd5417af7b8f88c132",
+      "size": 20,
+      "mode": "0644"
+    },
+    {
+      "path": "config/station.json",
+      "kind": "configuration",
+      "sha256": "527d82077cb710ebb0bbfc0d2384fbf78319d7dd6d4381094471175b459fa415",
+      "size": 39,
+      "mode": "0644"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+param([Parameter(Mandatory)][ValidateSet('amd64','arm64')][string]$Architecture)
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$python = (Get-Command python).Source
+$pwsh = (Get-Command pwsh).Source
+$work = Join-Path $env:PUBLIC ("HubICGNativeLab-" + [Guid]::NewGuid().ToString('N'))
+$null = New-Item -ItemType Directory $work
+$evidence = Join-Path $env:GITHUB_WORKSPACE 'lab-evidence'
+$null = New-Item -ItemType Directory -Force $evidence
+$env:PYTHONPATH = Join-Path $env:GITHUB_WORKSPACE 'src'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$reference = $env:GITHUB_SHA
+$stamp = '2026-11-30T17:30:00Z'
+foreach ($item in @(@('v1','1.0.0'),@('v2','2.0.0'))) {
+    & $python installers/station/windows/build_windows_packages.py --source "tests/fixtures/station/windows/$($item[0])" --output (Join-Path $work $item[0]) --version $item[1] --community-commit $reference --created-at $stamp --architecture $Architecture
+    if ($LASTEXITCODE -ne 0) { throw 'Windows bundle build failed' }
+}
+Copy-Item '.github/lab/validate-windows.ps1' (Join-Path $work 'validate.ps1')
+$worker = @'
+param([string]$Work,[string]$Architecture,[string]$Python)
+$ErrorActionPreference = 'Stop'
+$adapter = Join-Path $Work 'validate.ps1'
+$v1 = Join-Path $Work "v1/HubICG-Station-Windows-$Architecture-1.0.0-test.zip"
+$v2 = Join-Path $Work "v2/HubICG-Station-Windows-$Architecture-2.0.0-test.zip"
+$log = Join-Path $Work 'lifecycle.log'
+$result = 1
+try {
+    & $adapter -Architecture $Architecture -Python $Python -BundleV1 $v1 -BundleV2 $v2 *>&1 | Out-File -Encoding utf8 $log
+    $result = 0
+} catch {
+    ($_ | Out-String) | Out-File -Encoding utf8 -Append $log
+} finally {
+    Set-Content -LiteralPath (Join-Path $Work 'exit.txt') -Value $result
+}
+exit $result
+'@
+Set-Content -LiteralPath (Join-Path $work 'worker.ps1') -Value $worker
+$user = 'station_lab'
+$task = 'HubICGStationLab'
+$password = ([Guid]::NewGuid().ToString('N') + 'kT1!')
+$securePassword = ConvertTo-SecureString -AsPlainText $password -Force
+try {
+    $null = New-LocalUser -Name $user -Password $securePassword
+    $localUser = Get-LocalUser -Name $user
+    $users = Get-LocalGroup -SID 'S-1-5-32-545'
+    if (-not (Get-LocalGroupMember -Group $users.Name | Where-Object SID -EQ $localUser.SID)) {
+        Add-LocalGroupMember -Group $users.Name -Member $localUser
+    }
+    & icacls $work /grant ("$user" + ':(OI)(CI)M') /T | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not grant access to the disposable test directory' }
+    $argsForTask = "-NoProfile -NonInteractive -File `"$work\worker.ps1`" -Work `"$work`" -Architecture $Architecture -Python `"$python`""
+    $action = New-ScheduledTaskAction -Execute $pwsh -Argument $argsForTask
+    $null = Register-ScheduledTask -TaskName $task -Action $action -User "$env:COMPUTERNAME\$user" -Password $password -RunLevel Limited
+    Start-ScheduledTask -TaskName $task
+    $exitPath = Join-Path $work 'exit.txt'
+    for ($i = 0; $i -lt 120; $i++) {
+        if (Test-Path -LiteralPath $exitPath) { break }
+        Start-Sleep -Seconds 2
+    }
+    $sourceLog = Join-Path $work 'lifecycle.log'
+    if (Test-Path -LiteralPath $sourceLog) {
+        Copy-Item -LiteralPath $sourceLog $evidence
+        Get-Content -LiteralPath $sourceLog
+    }
+    if (-not (Test-Path -LiteralPath $exitPath)) { throw "Worker did not finish. LastTaskResult=$((Get-ScheduledTaskInfo -TaskName $task).LastTaskResult)" }
+    if ([int](Get-Content -LiteralPath $exitPath) -ne 0) { throw 'Native Windows lab failed' }
+} finally {
+    if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask -TaskName $task -Confirm:$false
+    }
+    if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) {
+        Remove-LocalUser -Name $user
+    }
+}

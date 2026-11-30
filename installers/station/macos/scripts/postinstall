@@ -1,0 +1,63 @@
+#!/bin/sh
+set -eu
+
+install_root=${3:-/}
+base="$install_root/Library/Application Support/HubICG/Station"
+engine="$base/engine/station_installer.py"
+manifest="$base/manifests/station-package-manifest.json"
+target="$base/runtime"
+if [ "${HUBICG_STATION_DEVELOPMENT:-0}" = 1 ] && [ -n "${HUBICG_STATION_TARGET_OVERRIDE:-}" ]; then
+  target=$HUBICG_STATION_TARGET_OVERRIDE
+fi
+
+python=${HUBICG_STATION_PYTHON:-}
+if [ -z "$python" ]; then
+  for candidate in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+    if [ -x "$candidate" ] && "$candidate" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))' 2>/dev/null; then
+      python=$candidate
+      break
+    fi
+  done
+fi
+if [ -z "$python" ] || ! "$python" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))'; then
+  echo "HubICG Station requer Python 3.11 ou superior; nenhuma instalacao de rede foi tentada." >&2
+  exit 4
+fi
+artifact_name=$("$python" - "$base/package-info.json" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1], encoding="utf-8"))["artifact"])
+PY
+)
+artifact="$base/artifacts/$artifact_name"
+
+operation=install
+if [ -f "$target/.hubicg-station/state.json" ]; then
+  operation=upgrade
+fi
+"$python" "$engine" --target "$target" --json "$operation" --manifest "$manifest" --artifact "$artifact"
+if [ "$operation" = install ]; then
+  "$python" "$engine" --target "$target" --json configure --manifest "$manifest" --artifact "$artifact"
+fi
+
+"$python" - "$base/package-info.json" "$target/.hubicg-station/native-package-receipt.json" <<'PY'
+import datetime, json, os, sys, tempfile
+source, destination = sys.argv[1:]
+info = json.load(open(source, encoding="utf-8"))
+receipt = {
+    "schema": "hubicg.station.macos-install-receipt/1",
+    "identifier": info["identifier"],
+    "version": info["version"],
+    "arch": info["arch"],
+    "communityCommit": info["communityCommit"],
+    "contracts": info["contracts"],
+    "installedAt": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+}
+os.makedirs(os.path.dirname(destination), exist_ok=True)
+fd, temporary = tempfile.mkstemp(prefix=".native-package-receipt.", dir=os.path.dirname(destination))
+with os.fdopen(fd, "w", encoding="utf-8") as stream:
+    json.dump(receipt, stream, ensure_ascii=False, indent=2, sort_keys=True)
+    stream.write("\n")
+    stream.flush()
+    os.fsync(stream.fileno())
+os.replace(temporary, destination)
+PY

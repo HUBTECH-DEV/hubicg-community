@@ -1,0 +1,62 @@
+name: Station native laboratory
+on:
+  push:
+    branches: [lab/i03-native-matrix-20261130]
+permissions:
+  contents: read
+jobs:
+  macos-intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Build and run the clean Intel lifecycle
+        shell: bash
+        run: |
+          mkdir -p lab-evidence
+          if ! /usr/local/bin/python3 -c 'import sys; assert sys.version_info >= (3, 11)' 2>/dev/null; then
+            sudo ln -sfn "$(command -v python)" /usr/local/bin/python3
+          fi
+          python installers/station/macos/build_package.py --arch amd64 --package-root tests/fixtures/station/package-v1 --output-dir lab-evidence/packages/1.0.0/amd64 --community-commit "$GITHUB_SHA"
+          python installers/station/macos/build_package.py --arch amd64 --package-root tests/fixtures/station/package-v2 --output-dir lab-evidence/packages/2.0.0/amd64 --community-commit "$GITHUB_SHA"
+          HUBICG_LAB_ROOT="$GITHUB_WORKSPACE" HUBICG_LAB_PACKAGES="$GITHUB_WORKSPACE/lab-evidence/packages" \
+            bash .github/lab/validate-macos.bash amd64 2>&1 | tee lab-evidence/lifecycle.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: station-macos-intel-evidence
+          path: lab-evidence/
+          retention-days: 7
+  windows:
+    name: Windows ${{ matrix.os }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-11-arm, arch: arm64, python_arch: arm64}
+          - {os: windows-2025, arch: amd64, python_arch: x64}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+          architecture: ${{ matrix.python_arch }}
+      - name: Native lifecycle in a disposable standard user
+        shell: pwsh
+        run: .github/lab/run-windows.ps1 -Architecture ${{ matrix.arch }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: station-${{ matrix.os }}-evidence
+          path: lab-evidence/
+          retention-days: 7
