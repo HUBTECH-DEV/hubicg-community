@@ -84,6 +84,22 @@ Assert-Exit (Invoke-Station $v1 'diagnose') 0 'diagnose'
 Assert-Exit (Invoke-Station $v1 'plan-install') 0 'plan-install'
 if ((Test-Path -LiteralPath $target) -or (Test-Path -LiteralPath $userKey)) { throw 'Uma operação somente leitura gravou estado.' }
 
+$tampered = Join-Path $root 'tampered-v1'
+Copy-Item -LiteralPath $v1 -Destination $tampered -Recurse
+$payload = Get-ChildItem -LiteralPath $tampered -Filter 'hubicg-station-windows-*.zip'
+if (@($payload).Count -ne 1) { throw 'O teste precisa de um único payload.' }
+$file = [IO.File]::Open($payload.FullName, [IO.FileMode]::Append)
+try {
+    $file.WriteByte(120)
+} finally {
+    $file.Dispose()
+}
+if ((Invoke-Station $tampered 'diagnose') -eq 0) { throw 'Payload adulterado foi aceito.' }
+if ((Test-Path -LiteralPath $target) -or (Test-Path -LiteralPath $userKey)) { throw 'O payload adulterado gravou estado.' }
+if (-not (Select-String -LiteralPath (Join-Path $root 'diagnose.log') -Pattern 'hash|integridade' -Quiet)) {
+    throw 'A falha do payload adulterado não registrou integridade.'
+}
+
 Assert-Exit (Invoke-Station $v1 'install') 0 'install'
 Assert-Exit (Invoke-Station $v1 'configure') 0 'configure'
 if (-not (Test-Path -LiteralPath $userKey) -or (Test-Path -LiteralPath $machineKey)) { throw 'Registro por usuário incorreto.' }
