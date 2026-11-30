@@ -36,7 +36,6 @@ exit $result
 '@
 Set-Content -LiteralPath (Join-Path $work 'worker.ps1') -Value $worker
 $user = 'station_lab'
-$task = 'HubICGStationLab'
 $password = ([Guid]::NewGuid().ToString('N') + 'kT1!')
 $securePassword = ConvertTo-SecureString -AsPlainText $password -Force
 try {
@@ -48,13 +47,14 @@ try {
     }
     & icacls $work /grant ("$user" + ':(OI)(CI)M') /T | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Could not grant access to the disposable test directory' }
-    $argsForTask = "-NoProfile -NonInteractive -File `"$work\worker.ps1`" -Work `"$work`" -Architecture $Architecture -Python `"$python`""
-    $action = New-ScheduledTaskAction -Execute $pwsh -Argument $argsForTask
-    $null = Register-ScheduledTask -TaskName $task -Action $action -User "$env:COMPUTERNAME\$user" -Password $password -RunLevel Limited
-    Start-ScheduledTask -TaskName $task
+    $service = Get-Service -Name seclogon
+    if ($service.Status -ne 'Running') { Start-Service -Name seclogon }
+    $credential = [pscredential]::new("$env:COMPUTERNAME\$user", $securePassword)
+    $workerArguments = "-NoProfile -NonInteractive -File `"$work\worker.ps1`" -Work `"$work`" -Architecture $Architecture -Python `"$python`""
+    $process = Start-Process -FilePath $pwsh -WorkingDirectory $work -ArgumentList $workerArguments -Credential $credential -LoadUserProfile -PassThru
     $exitPath = Join-Path $work 'exit.txt'
     for ($i = 0; $i -lt 120; $i++) {
-        if (Test-Path -LiteralPath $exitPath) { break }
+        if ($process.HasExited -or (Test-Path -LiteralPath $exitPath)) { break }
         Start-Sleep -Seconds 2
     }
     $sourceLog = Join-Path $work 'lifecycle.log'
@@ -62,12 +62,12 @@ try {
         Copy-Item -LiteralPath $sourceLog $evidence
         Get-Content -LiteralPath $sourceLog
     }
-    if (-not (Test-Path -LiteralPath $exitPath)) { throw "Worker did not finish. LastTaskResult=$((Get-ScheduledTaskInfo -TaskName $task).LastTaskResult)" }
+    if (-not (Test-Path -LiteralPath $exitPath)) {
+        if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+        throw "Worker exit status was not recorded. ExitCode=$($process.ExitCode)"
+    }
     if ([int](Get-Content -LiteralPath $exitPath) -ne 0) { throw 'Native Windows lab failed' }
 } finally {
-    if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) {
-        Unregister-ScheduledTask -TaskName $task -Confirm:$false
-    }
     if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) {
         Remove-LocalUser -Name $user
     }
