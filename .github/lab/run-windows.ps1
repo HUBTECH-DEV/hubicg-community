@@ -25,6 +25,15 @@ $v2 = Join-Path $Work "v2/HubICG-Station-Windows-$Architecture-2.0.0-test.zip"
 $log = Join-Path $Work 'lifecycle.log'
 $result = 1
 try {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $profileKey = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$($identity.User.Value)"
+    $profilePath = (Get-ItemProperty -LiteralPath $profileKey -Name ProfileImagePath).ProfileImagePath
+    $env:USERPROFILE = [Environment]::ExpandEnvironmentVariables($profilePath)
+    $env:LOCALAPPDATA = Join-Path $env:USERPROFILE 'AppData\Local'
+    $env:APPDATA = Join-Path $env:USERPROFILE 'AppData\Roaming'
+    $env:TEMP = Join-Path $env:LOCALAPPDATA 'Temp'
+    $env:TMP = $env:TEMP
+    New-Item -ItemType Directory -Path $env:TEMP -Force | Out-Null
     & $adapter -Architecture $Architecture -Python $Python -BundleV1 $v1 -BundleV2 $v2 *>&1 | Out-File -Encoding utf8 $log
     $result = 0
 } catch {
