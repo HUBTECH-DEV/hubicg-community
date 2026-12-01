@@ -45,9 +45,7 @@ artifact_path() {
   if test "$format" = deb; then
     printf '%s/%s/hubicg-station_%s_%s.deb' "$output" "$version" "$version" "$architecture"
   else
-    local rpm_arch=$expected
-    test "$architecture" = arm64 && rpm_arch=aarch64
-    printf '%s/%s/hubicg-station-%s-1.%s.rpm' "$output" "$version" "$rpm_arch"
+    printf '%s/%s/hubicg-station-%s-1.%s.rpm' "$output" "$version" "$version" "$expected"
   fi
 }
 
