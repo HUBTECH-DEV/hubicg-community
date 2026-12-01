@@ -126,7 +126,7 @@ jobs:
             -e HUBICG_PYTHON=/usr/bin/python3.11 \
             -e HUBICG_CREATED_AT -e SOURCE_DATE_EPOCH \
             -v "$PWD:/work" -w /work almalinux:9 \
-            bash -lc "dnf install -y python3.11 rpm-build rpm cpio tar gzip findutils coreutils && bash scripts/ci/validate_station_linux.bash rpm '${{ matrix.arch }}' '/work/ci-output/${{ matrix.target }}/rpm' '$GITHUB_SHA'" \
+            bash -lc "dnf install -y python3.11 rpm-build rpm cpio tar gzip findutils && command -v sha256sum && bash scripts/ci/validate_station_linux.bash rpm '${{ matrix.arch }}' '/work/ci-output/${{ matrix.target }}/rpm' '$GITHUB_SHA'" \
             2>&1 | tee "$root/rpm/lifecycle.log"
           python -c 'import json,platform; print(json.dumps({"system":platform.system(),"release":platform.release(),"machine":platform.machine(),"debian":"Ubuntu 24.04 runner","rpm":"AlmaLinux 9 container","cleanRunner":True},sort_keys=True))' > "$root/environment.json"
           rpm_arch='${{ matrix.arch }}'; test "$rpm_arch" != arm64 || rpm_arch=aarch64; test "$rpm_arch" != amd64 || rpm_arch=x86_64
