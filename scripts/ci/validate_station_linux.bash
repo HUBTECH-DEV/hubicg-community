@@ -7,6 +7,11 @@ output=${3:?pass an output directory}
 revision=${4:?pass the full Community revision}
 created_at=${HUBICG_CREATED_AT:-2026-11-30T18:00:00Z}
 python_bin=${HUBICG_PYTHON:-python3}
+native_package=("$python_bin" installers/station/linux/hubicg_station_native.py)
+package_admin=("${native_package[@]}")
+if (( EUID != 0 )); then
+  package_admin=(sudo -- "${native_package[@]}")
+fi
 
 case "$format" in deb|rpm) ;; *) echo "unsupported format: $format" >&2; exit 2 ;; esac
 case "$architecture" in arm64) expected=aarch64 ;; amd64) expected=x86_64 ;; *) exit 2 ;; esac
@@ -25,7 +30,7 @@ work=$(mktemp -d)
 installed=0
 cleanup() {
   if test "$installed" -eq 1; then
-    "$python_bin" installers/station/linux/hubicg_station_native.py remove --format "$format" >/dev/null 2>&1 || true
+    "${package_admin[@]}" remove --format "$format" >/dev/null 2>&1 || true
   fi
   rm -rf -- "$work"
 }
@@ -72,7 +77,7 @@ test "$tamper_status" -ne 0
 grep -q 'before extraction' "$work/tamper.log"
 echo tampered_artifact_rejected_before_extraction
 
-"$python_bin" installers/station/linux/hubicg_station_native.py install --format "$format" \
+"${package_admin[@]}" install --format "$format" \
   --manifest "$output/0.1.0/station-package-manifest.json" --artifact "$v1"
 installed=1
 test "$(hubicg-station-lifecycle --contract-version)" = hubicg.station.event/1
@@ -85,13 +90,13 @@ mkdir -p "$target/config"
 printf '{"sentinel":"preserve"}\n' > "$target/config/settings.json"
 configuration_hash=$(sha256sum "$target/config/settings.json" | cut -d ' ' -f 1)
 
-"$python_bin" installers/station/linux/hubicg_station_native.py upgrade --format "$format" \
+"${package_admin[@]}" upgrade --format "$format" \
   --manifest "$output/0.1.1/station-package-manifest.json" --artifact "$v2"
 test "$(sha256sum "$target/config/settings.json" | cut -d ' ' -f 1)" = "$configuration_hash"
-"$python_bin" installers/station/linux/hubicg_station_native.py rollback --format "$format" \
+"${package_admin[@]}" rollback --format "$format" \
   --manifest "$output/0.1.0/station-package-manifest.json" --artifact "$v1"
 test "$(sha256sum "$target/config/settings.json" | cut -d ' ' -f 1)" = "$configuration_hash"
-"$python_bin" installers/station/linux/hubicg_station_native.py remove --format "$format"
+"${package_admin[@]}" remove --format "$format"
 installed=0
 test ! -e /usr/bin/hubicg-station-lifecycle
 test "$(sha256sum "$target/config/settings.json" | cut -d ' ' -f 1)" = "$configuration_hash"
