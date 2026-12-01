@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="hubicg-csrf" content="__HUBICG_CSRF_TOKEN__">
+  <title>HubICG · Configuração local</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f3f5f9, #10141d);
+      --panel: light-dark(#ffffff, #171d28);
+      --rail: light-dark(#172237, #0b0f17);
+      --rail-ink: #f5f7fb;
+      --edge: light-dark(#dbe1eb, #313b4e);
+      --ink: light-dark(#182236, #edf1f8);
+      --muted: light-dark(#5c6a7e, #aeb9cc);
+      --accent: #3267d6;
+      --accent-2: light-dark(#eaf0ff, #263758);
+      --good: light-dark(#0b6b54, #76dfc2);
+      --good-bg: light-dark(#e2f5ef, #153b34);
+      --warn: light-dark(#8a5006, #ffd089);
+      --warn-bg: light-dark(#fff0d7, #49351b);
+      --bad: light-dark(#a12835, #ff9ca8);
+      --bad-bg: light-dark(#fde9ec, #4a2028);
+      --code: light-dark(#eef2f8, #0d121b);
+      font: 15px/1.48 Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { min-height: 42px; border: 1px solid var(--edge); border-radius: 9px; padding: 8px 13px; color: var(--ink); background: var(--panel); cursor: pointer; }
+    button:hover:not(:disabled) { background: var(--accent-2); }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent), transparent 45%); outline-offset: 2px; }
+    button.primary { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 680; }
+    button:disabled { cursor: not-allowed; opacity: .52; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: -.035em; }
+    h2 { font-size: 1.06rem; }
+    h3 { font-size: .94rem; }
+    code { font: .84rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 245px minmax(0, 1fr); }
+    .rail { position: sticky; top: 0; height: 100vh; padding: 22px 14px; background: var(--rail); color: var(--rail-ink); display: flex; flex-direction: column; gap: 22px; }
+    .brand { display: flex; gap: 11px; align-items: center; padding: 0 8px; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); font-weight: 800; }
+    .brand small { display: block; opacity: .72; margin-top: 2px; }
+    nav { display: grid; gap: 5px; }
+    nav button { border-color: transparent; color: inherit; background: transparent; text-align: left; width: 100%; }
+    nav button[aria-current="page"] { color: #fff; background: #293a59; font-weight: 680; }
+    .rail-note { margin-top: auto; border-top: 1px solid #344159; padding: 15px 8px 0; color: #b7c2d5; font-size: .78rem; }
+    .content { min-width: 0; }
+    .topbar { min-height: 66px; padding: 12px clamp(18px, 4vw, 44px); display: flex; justify-content: space-between; gap: 12px; align-items: center; border-bottom: 1px solid var(--edge); background: var(--panel); }
+    .topbar small { color: var(--muted); }
+    main { max-width: 1180px; margin: 0 auto; padding: clamp(22px, 4vw, 45px); display: grid; gap: 20px; }
+    .heading { display: grid; gap: 7px; }
+    .muted { color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card { background: var(--panel); border: 1px solid var(--edge); border-radius: 13px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+    .card-title { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+    .field { display: grid; gap: 6px; font-weight: 620; }
+    .field small { color: var(--muted); font-weight: 400; }
+    input, select { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--edge); border-radius: 9px; padding: 8px 10px; background: var(--panel); color: var(--ink); }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+    .notice { border-radius: 10px; padding: 11px 13px; background: var(--accent-2); color: var(--ink); }
+    .notice.warn { background: var(--warn-bg); color: var(--warn); }
+    .notice.bad { background: var(--bad-bg); color: var(--bad); }
+    .tag { display: inline-block; width: fit-content; border-radius: 999px; padding: 4px 9px; color: var(--muted); background: var(--bg); font-size: .75rem; font-weight: 700; }
+    .tag.good { color: var(--good); background: var(--good-bg); }
+    .tag.warn { color: var(--warn); background: var(--warn-bg); }
+    .tag.bad { color: var(--bad); background: var(--bad-bg); }
+    .events { display: grid; gap: 9px; }
+    .event { border-left: 3px solid var(--edge); padding: 7px 0 7px 12px; display: grid; gap: 3px; }
+    .event.good { border-color: var(--good); }
+    .event.bad { border-color: var(--bad); }
+    .event small { color: var(--muted); }
+    .matrix-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--edge); vertical-align: top; }
+    th { color: var(--muted); font-size: .78rem; }
+    td small { color: var(--muted); display: block; margin-top: 3px; max-width: 36ch; }
+    .command { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--code); border-radius: 9px; padding: 9px 11px; }
+    .check { display: flex; gap: 9px; align-items: flex-start; font-weight: 620; }
+    .check input { width: 20px; min-height: 20px; margin-top: 1px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    @media (max-width: 760px) {
+      .app { display: block; }
+      .rail { position: static; width: auto; height: auto; padding: 12px; }
+      .rail nav { display: flex; overflow-x: auto; }
+      .rail nav button { width: auto; white-space: nowrap; }
+      .rail-note { display: none; }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">H</div><div><strong>HubICG</strong><small>Configuração local</small></div></div>
+      <nav aria-label="Etapas da configuração">
+        <button type="button" data-page="overview" aria-current="page">Visão geral</button>
+        <button type="button" data-page="diagnostic">Diagnóstico</button>
+        <button type="button" data-page="plan">Plano e confirmação</button>
+        <button type="button" data-page="integrations">Contas e integrações</button>
+        <button type="button" data-page="maintenance">Manutenção</button>
+      </nav>
+      <p class="rail-note">A interface usa o motor comum. Não guarda credenciais, não substitui logins oficiais e não cria um runtime de sessões.</p>
+    </aside>
+    <div class="content">
+      <header class="topbar"><strong>HubICG Community Desktop</strong><small id="engine-label">Carregando motor…</small></header>
+      <main>
+        <section id="overview" data-section>
+          <div class="heading"><h1>Estado verificável da estação</h1><p class="muted">Instalação, instrução aplicada, carregamento observado e política aplicada são evidências independentes.</p></div>
+          <div class="grid">
+            <article class="card"><div class="card-title"><h2>Motor comum</h2><span class="tag" id="engine-state">A verificar</span></div><p id="engine-detail" class="muted">Consultando contratos públicos.</p></article>
+            <article class="card"><div class="card-title"><h2>Limite de sessões</h2><span class="tag warn">Externo</span></div><p class="muted">Sessões permanecem nos runtimes oficiais. Esta entrega não simula nem implementa um novo runtime.</p></article>
+          </div>
+          <div class="card"><h2>Fluxo local</h2><div class="events">
+            <div class="event"><strong>1. Diagnosticar</strong><small>Leitura do ambiente, pacote e estado sem escrita.</small></div>
+            <div class="event"><strong>2. Gerar plano</strong><small>Pré-condições e efeitos calculados pelo mesmo motor da CLI.</small></div>
+            <div class="event"><strong>3. Confirmar</strong><small>Confirmação humana em envelope answers/1, vinculada ao hash do plano.</small></div>
+            <div class="event"><strong>4. Aplicar e manter</strong><small>O plano é recalculado; qualquer mudança exige nova confirmação.</small></div>
+          </div></div>
+        </section>
+
+        <section id="diagnostic" data-section hidden>
+          <div class="heading"><h1>Diagnóstico</h1><p class="muted">O modo read-only não cria alvo, log, staging ou backup.</p></div>
+          <div class="card">
+            <label class="field">Diretório da estação<input id="diag-target" value="~/.local/share/hubicg/station" autocomplete="off"><small>Pasta local administrada pelo motor.</small></label>
+            <div class="grid">
+              <label class="field">Manifesto de release (opcional)<input id="diag-manifest" autocomplete="off" placeholder="/caminho/station-package-manifest.json"></label>
+              <label class="field">Artefato (opcional)<input id="diag-artifact" autocomplete="off" placeholder="/caminho/hubicg-station.zip"></label>
+            </div>
+            <div class="actions"><button id="diagnose-button" type="button" class="primary">Executar diagnóstico</button></div>
+          </div>
+          <div id="diagnostic-result" class="card" hidden aria-live="polite"></div>
+        </section>
+
+        <section id="plan" data-section hidden>
+          <div class="heading"><h1>Plano e confirmação</h1><p class="muted">Nenhuma operação mutável é executada até o plano passar e ser confirmado.</p></div>
+          <div class="card">
+            <div class="grid">
+              <label class="field">Operação<select id="operation"><option value="install">Instalar</option><option value="configure">Configurar</option><option value="upgrade">Atualizar</option><option value="rollback">Reverter para backup</option><option value="remove">Remover arquivos gerenciados</option></select></label>
+              <label class="field">Diretório da estação<input id="target" value="~/.local/share/hubicg/station" autocomplete="off"></label>
+              <label class="field package-input">Manifesto de release<input id="manifest" autocomplete="off" placeholder="/caminho/station-package-manifest.json"></label>
+              <label class="field package-input">Artefato<input id="artifact" autocomplete="off" placeholder="/caminho/hubicg-station.zip"></label>
+              <label class="field" id="backup-field" hidden>ID do backup (opcional)<input id="backup-id" autocomplete="off"></label>
+            </div>
+            <div class="actions"><button id="plan-button" type="button" class="primary">Gerar plano</button></div>
+          </div>
+          <div id="plan-result" class="card" hidden aria-live="polite"></div>
+          <div id="confirmation-card" class="card" hidden>
+            <h2>Confirmação humana</h2>
+            <p class="notice warn">Confirme somente após revisar os efeitos e o hash do pacote. A confirmação expira e pode ser usada uma vez.</p>
+            <label class="check"><input id="confirm-check" type="checkbox">Li o plano acima e confirmo esta operação local.</label>
+            <div class="actions"><button id="confirm-button" type="button" disabled>Registrar confirmação</button><button id="apply-button" type="button" class="primary" disabled>Aplicar plano confirmado</button></div>
+          </div>
+        </section>
+
+        <section id="integrations" data-section hidden>
+          <div class="heading"><h1>Contas e integrações</h1><p class="muted">Somente estado mínimo dos mecanismos oficiais. Saída bruta, identidade, endpoint, variável e credencial são descartados.</p></div>
+          <div class="actions"><button id="refresh-capabilities" type="button">Atualizar evidências</button></div>
+          <div class="card matrix-wrap"><table><thead><tr><th>Superfície / integração</th><th>Instalado</th><th>Instrução aplicada</th><th>Carregamento observado</th><th>Política aplicada</th></tr></thead><tbody id="capability-body"></tbody></table></div>
+          <div id="official-actions" class="grid"></div>
+        </section>
+
+        <section id="maintenance" data-section hidden>
+          <div class="heading"><h1>Manutenção</h1><p class="muted">Atualização, configuração, rollback e remoção usam o mesmo fluxo de plano e confirmação.</p></div>
+          <div class="grid">
+            <article class="card"><h2>Atualizar ou configurar</h2><p class="muted">Informe manifesto e artefato. O SHA-256 externo é verificado antes da extração, seguido pelo manifesto interno.</p><button type="button" data-maintenance="upgrade">Planejar atualização</button></article>
+            <article class="card"><h2>Rollback</h2><p class="muted">Escolha um backup observado no diagnóstico. O backup é verificado antes da restauração.</p><button type="button" data-maintenance="rollback">Planejar rollback</button></article>
+            <article class="card"><h2>Remover</h2><p class="muted">Remove somente arquivos gerenciados; a configuração do usuário é preservada.</p><button type="button" data-maintenance="remove">Planejar remoção</button></article>
+            <article class="card"><h2>Recuperação</h2><p class="muted">O diagnóstico apenas informa transação interrompida. A próxima operação mutável recupera o backup antes de aplicar.</p></article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <p class="sr" id="live" aria-live="polite"></p>
+  <script>
+  (() => {
+    'use strict';
+    const csrf = document.querySelector('meta[name="hubicg-csrf"]').content;
+    const $ = id => document.getElementById(id);
+    const state = { planId: null, confirmationId: null, capabilities: null };
+    const goodStatuses = new Set(['checked','already','installed','updated','configured','would_install','would_configure','would_update','ok']);
+    const labelMap = {observed:'Observado',not_observed:'Não observado',unknown:'Não comprovado',not_applicable:'Não aplicável'};
+
+    function announce(message) { $('live').textContent = message; }
+    function showPage(id) {
+      document.querySelectorAll('[data-section]').forEach(section => { section.hidden = section.id !== id; });
+      document.querySelectorAll('[data-page]').forEach(button => button.setAttribute('aria-current', button.dataset.page === id ? 'page' : 'false'));
+      document.querySelector('h1')?.focus?.();
+    }
+    document.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click', () => showPage(button.dataset.page)));
+
+    async function request(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: {'Content-Type':'application/json','X-HubICG-CSRF':csrf,...(options.headers || {})}
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || `Falha HTTP ${response.status}`);
+      return payload;
+    }
+
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+    function element(name, text, className) {
+      const node = document.createElement(name);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+    function statusTag(status) {
+      const tone = goodStatuses.has(status) ? 'good' : status === 'failed' || String(status).startsWith('exit_') ? 'bad' : 'warn';
+      return element('span', status || 'sem estado', `tag ${tone}`);
+    }
+    function renderEvents(container, result, title) {
+      clear(container); container.hidden = false;
+      const header = element('div', undefined, 'card-title'); header.append(element('h2', title), statusTag(result.exitCode === 0 ? 'ok' : `exit_${result.exitCode}`)); container.append(header);
+      const list = element('div', undefined, 'events');
+      result.events.filter(event => event.type === 'step_end').forEach(event => {
+        const item = element('div', undefined, `event ${goodStatuses.has(event.status) ? 'good' : event.status === 'failed' ? 'bad' : ''}`);
+        const line = element('div'); line.append(element('strong', event.step + ' · '), statusTag(event.status));
+        item.append(line, element('small', event.message));
+        const hashes = event.data || {};
+        ['packageVersion','artifactSha256','releaseManifestSha256','internalManifestSha256','stateRevision','backupId'].forEach(key => {
+          if (hashes[key] !== undefined && hashes[key] !== null) item.append(element('code', `${key}: ${hashes[key]}`));
+        });
+        list.append(item);
+      });
+      container.append(list);
+      if (result.stderr) container.append(element('p', result.stderr, 'notice bad'));
+    }
+
+    function operationRequest() {
+      return {operation:$('operation').value,target:$('target').value,manifest:$('manifest').value,artifact:$('artifact').value,backupId:$('backup-id').value};
+    }
+    function updateOperationFields() {
+      const operation = $('operation').value;
+      document.querySelectorAll('.package-input').forEach(field => field.hidden = ['rollback','remove'].includes(operation));
+      $('backup-field').hidden = operation !== 'rollback';
+      state.planId = null; state.confirmationId = null; $('confirmation-card').hidden = true;
+    }
+    $('operation').addEventListener('change', updateOperationFields);
+
+    $('diagnose-button').addEventListener('click', async () => {
+      const button = $('diagnose-button'); button.disabled = true; announce('Diagnóstico em andamento.');
+      try {
+        const query = new URLSearchParams({target:$('diag-target').value,manifest:$('diag-manifest').value,artifact:$('diag-artifact').value});
+        const result = await request('/api/diagnose?' + query.toString());
+        renderEvents($('diagnostic-result'), result, 'Evidência do diagnóstico'); announce('Diagnóstico concluído.');
+      } catch (error) { renderError($('diagnostic-result'), error); } finally { button.disabled = false; }
+    });
+
+    $('plan-button').addEventListener('click', async () => {
+      const button = $('plan-button'); button.disabled = true; state.planId = null; state.confirmationId = null; $('confirmation-card').hidden = true; announce('Plano em cálculo.');
+      try {
+        const payload = await request('/api/plan', {method:'POST',body:JSON.stringify(operationRequest())});
+        renderEvents($('plan-result'), payload.result, 'Plano calculado pelo motor');
+        if (payload.planId) { state.planId = payload.planId; $('confirmation-card').hidden = false; $('confirm-check').checked = false; $('confirm-button').disabled = true; $('apply-button').disabled = true; }
+        announce(payload.planId ? 'Plano pronto para revisão.' : 'O plano foi recusado pelo motor.');
+      } catch (error) { renderError($('plan-result'), error); } finally { button.disabled = false; }
+    });
+    $('confirm-check').addEventListener('change', event => { $('confirm-button').disabled = !event.target.checked || !state.planId; });
+    $('confirm-button').addEventListener('click', async () => {
+      try {
+        const payload = await request('/api/confirm', {method:'POST',body:JSON.stringify({planId:state.planId,confirmation:{schema:'hubicg.station.answers/1',answers:{'station.planConfirmed':true}}})});
+        state.confirmationId = payload.confirmationId; $('confirm-button').disabled = true; $('apply-button').disabled = false; announce('Confirmação registrada. O plano pode ser aplicado uma vez.');
+      } catch (error) { renderError($('plan-result'), error); }
+    });
+    $('apply-button').addEventListener('click', async () => {
+      const button = $('apply-button'); button.disabled = true; announce('Revalidando e aplicando o plano.');
+      try {
+        const payload = await request('/api/apply', {method:'POST',body:JSON.stringify({confirmationId:state.confirmationId})});
+        renderEvents($('plan-result'), payload.result, 'Resultado da manutenção'); state.confirmationId = null; state.planId = null; $('confirmation-card').hidden = true; announce('Operação concluída pelo motor.');
+      } catch (error) { renderError($('plan-result'), error); state.confirmationId = null; $('confirmation-card').hidden = true; }
+    });
+    function renderError(container, error) { clear(container); container.hidden = false; container.append(element('h2','Operação não concluída'), element('p',error.message,'notice bad')); announce(error.message); }
+
+    function renderDimension(cell, value) {
+      const status = value?.status || 'unknown'; cell.append(statusTag(labelMap[status] || status), element('small', value?.evidence || 'Sem evidência.'));
+      const tag = cell.firstChild;
+      tag.className = `tag ${status === 'observed' ? 'good' : status === 'not_observed' ? 'bad' : 'warn'}`;
+    }
+    function renderCapabilities(payload) {
+      state.capabilities = payload; $('engine-label').textContent = `Motor ${payload.engine.version} · ${payload.engine.events}`;
+      $('engine-state').textContent = 'Contratos preservados'; $('engine-state').className = 'tag good';
+      $('engine-detail').textContent = `${payload.engine.events} · ${payload.engine.answers}`;
+      const body = $('capability-body'); clear(body); const actions = $('official-actions'); clear(actions);
+      payload.surfaces.forEach(surface => {
+        const row = document.createElement('tr');
+        const head = document.createElement('td'); head.append(element('strong',surface.label),element('small',surface.summary)); row.append(head);
+        ['installed','instructionApplied','loadingObserved','policyApplied'].forEach(key => { const cell=document.createElement('td'); renderDimension(cell,surface.states[key]); row.append(cell); });
+        body.append(row);
+        const card = element('article',undefined,'card'); card.append(element('h3',surface.label),element('p',surface.summary,'muted'));
+        const command = element('div',undefined,'command'); command.append(element('code',surface.officialAction));
+        const copy = element('button','Copiar orientação'); copy.type='button'; copy.addEventListener('click',async()=>{ try { await navigator.clipboard.writeText(surface.officialAction); announce('Orientação copiada.'); } catch (_) { announce('O navegador não permitiu copiar; selecione o texto manualmente.'); } });
+        command.append(copy); card.append(command); actions.append(card);
+      });
+    }
+    async function loadCapabilities() {
+      $('refresh-capabilities').disabled = true;
+      try { renderCapabilities(await request('/api/capabilities')); announce('Evidências locais atualizadas.'); }
+      catch (error) { $('engine-detail').textContent = error.message; announce(error.message); }
+      finally { $('refresh-capabilities').disabled = false; }
+    }
+    $('refresh-capabilities').addEventListener('click', loadCapabilities);
+    document.querySelectorAll('[data-maintenance]').forEach(button => button.addEventListener('click', () => { $('operation').value = button.dataset.maintenance; updateOperationFields(); showPage('plan'); }));
+    updateOperationFields(); loadCapabilities();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+#!/usr/bin/sh
+set -eu
+
+for python_bin in /usr/bin/python3.13 /usr/bin/python3.12 /usr/bin/python3.11; do
+    if test -x "$python_bin"; then
+        PYTHONPATH=/usr/lib/hubicg-station${PYTHONPATH:+:$PYTHONPATH}
+        export PYTHONPATH
+        exec "$python_bin" -m hubicg.station_installer "$@"
+    fi
+done
+
+echo "hubicg-station-lifecycle requires Python 3.11 or newer" >&2
+exit 3

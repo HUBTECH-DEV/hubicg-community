@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "1.0",
+  "recordedAt": "2026-11-30",
+  "communityBaseRevision": "d81f18d86b30c23f10f832f945ba36bc9b66ee29",
+  "executionRevisionUniform": false,
+  "classification": "prior-native-unsigned-laboratory",
+  "pipelineExecution": {
+    "workflow": ".github/workflows/station-release-candidate.yml",
+    "status": "not-executed",
+    "reason": "I04 did not authorize push, PR, hosted workflow execution, signing or publication"
+  },
+  "contracts": {
+    "events": "hubicg.station.event/1",
+    "answers": "hubicg.station.answers/1",
+    "releaseManifest": "hubicg.station.package-manifest/1",
+    "packageManifest": "hubicg.station.package/1"
+  },
+  "targets": [
+    {
+      "id": "macos-arm64",
+      "environment": "macOS 26.6.2 ARM64 disposable Tart VM",
+      "executionRevision": "d81f18d86b30c23f10f832f945ba36bc9b66ee29",
+      "status": "passed-functional-unsigned",
+      "sourceHandoff": "docs/handoffs/I03M-macos-packaging-20261130.md",
+      "lifecycleLogSha256": "60f44bf5ed51c811fe751d5540451f12a80d294b7d7ae3844b5318acb9077962",
+      "referenceArtifacts": [
+        {"name": "HubICG-Station-2.0.0-macOS-arm64.pkg", "sha256": "81e6f722a8250a945b3b1755694c15b1c067c7e2cb2f99ed5762238dc22db572"}
+      ],
+      "signing": {"packageSignature": "unsigned-development", "notarization": "not-performed"}
+    },
+    {
+      "id": "macos-amd64",
+      "environment": "macOS 15.7.9 AMD64 disposable hosted runner",
+      "executionRevision": "bb73ec953f3aeff1913da4101b20def145bcc0f9",
+      "status": "passed-functional-unsigned",
+      "sourceHandoff": "docs/handoffs/I03M-macos-packaging-20261130.md",
+      "lifecycleLogSha256": "73d370937954cd9bf97b8ceccaa1d1d67c1e1627a0954badff4b0aa0212d394a",
+      "lifecycleArtifacts": [
+        {
+          "name": "HubICG-Station-2.0.0-macOS-amd64.pkg",
+          "sha256": "846e6b44f00ec20d70aa7a3c0fc4f5e03646392c52ee49a19a9ff05c8c5ccf78",
+          "evidenceRelation": "proved-by-lifecycle-log",
+          "retainedAtSourceWorkspace": ".context/i03m-macos/native-amd64/packages/2.0.0/amd64/HubICG-Station-2.0.0-macOS-amd64.pkg"
+        }
+      ],
+      "distinctLocalReferenceArtifacts": [
+        {
+          "name": "HubICG-Station-2.0.0-macOS-amd64.pkg",
+          "sha256": "6af59dc91c71d7d9ebca8d6263dcbe0b0b25994f178dc18665b784b1e8976703",
+          "evidenceRelation": "different-local-build-not-proved-by-intel-lifecycle-log"
+        }
+      ],
+      "signing": {"packageSignature": "unsigned-development", "notarization": "not-performed"}
+    },
+    {
+      "id": "windows-arm64",
+      "environment": "Windows 11 Enterprise 26200 ARM64 disposable standard user",
+      "executionRevision": "38f53b7a7bf6eec694205a4f849b29cf3366a89f",
+      "status": "passed-functional-unsigned",
+      "sourceHandoff": "docs/handoffs/I03W-windows-packaging-20261130.md",
+      "lifecycleLogSha256": "3fd7e2bd229631f7f1d3dfe06a0f245067741d62c32551603ca32b3bf1122c34",
+      "lifecycleArtifacts": [
+        {
+          "name": "HubICG-Station-Windows-arm64-2.0.0-test.zip",
+          "sha256": "18192a54d23f8476af58f0d5ed25449b5c49774642583f2b335d5378e9a22ab3",
+          "evidenceRelation": "proved-by-windows-11-arm64-lifecycle-log"
+        }
+      ],
+      "distinctLocalReferenceArtifacts": [
+        {
+          "name": "HubICG-Station-Windows-arm64-2.0.0-test.zip",
+          "sha256": "f3c00ca18359a827573b6dbe9aed6d4ae9dcdcdeccb56fb2965c84d4256ad117",
+          "evidenceRelation": "different-local-build-not-proved-by-windows-11-arm64-lifecycle-log"
+        }
+      ],
+      "signing": {"authenticode": "not-performed"}
+    },
+    {
+      "id": "windows-amd64",
+      "environment": "Windows 11 Enterprise Evaluation 26300 AMD64 disposable standard user",
+      "executionRevision": "d81f18d86b30c23f10f832f945ba36bc9b66ee29",
+      "status": "passed-functional-unsigned",
+      "sourceHandoff": "docs/handoffs/I03W-windows-packaging-20261130.md",
+      "lifecycleLogSha256": "97f50473d65c2c7e07cc0c23ffd359cd6fa067cd4229b4e7c3ecceaa7218f56c",
+      "lifecycleArtifacts": [
+        {
+          "name": "HubICG-Station-Windows-amd64-2.0.0-test.zip",
+          "sha256": "642b88585a5d2301a1be1046659b91accefadce89d27c717192e99f45346555d",
+          "evidenceRelation": "proved-by-windows-11-client-amd64-lifecycle-log"
+        }
+      ],
+      "complementaryRunnerEvidence": {
+        "environment": "Windows Server 2025 Datacenter 26100 AMD64 hosted runner",
+        "executionRevision": "38f53b7a7bf6eec694205a4f849b29cf3366a89f",
+        "status": "passed-functional-unsigned-complementary",
+        "lifecycleLogSha256": "2372801d303de85f5d8f75008ebff83f9b32ba4276c251d3f42a2406d6f6273d",
+        "version2BundleSha256": "df6091b727444bd402f9f91282622c97c007d0043fc7d80c26d904a842f8ff64",
+        "acceptanceBoundary": "runner evidence does not replace Windows 11 client acceptance"
+      },
+      "distinctLocalReferenceArtifacts": [
+        {
+          "name": "HubICG-Station-Windows-amd64-2.0.0-test.zip",
+          "sha256": "642b88585a5d2301a1be1046659b91accefadce89d27c717192e99f45346555d",
+          "evidenceRelation": "same-bytes-observed-in-client-log-and-retained-local-build"
+        }
+      ],
+      "signing": {"authenticode": "not-performed"}
+    },
+    {
+      "id": "linux-arm64",
+      "environment": "Ubuntu 24.04.5 LTS and AlmaLinux 9.8 ARM64 disposable VMs",
+      "executionRevision": "d81f18d86b30c23f10f832f945ba36bc9b66ee29",
+      "status": "passed-functional-unsigned",
+      "sourceHandoff": "docs/handoffs/I03L-linux-packaging-20261130.md",
+      "lifecycleLogs": [
+        {"family": "deb", "sha256": "ace5f3437e861503e3bf5c4d76fc6621a96cf37c7b6938aedb8a46dc7d3df9af"},
+        {"family": "rpm", "sha256": "a94db44a07b339b0afe086662f49b8bf423a9fc4fc3535e311af1b787aed08b8"}
+      ],
+      "referenceArtifacts": [
+        {"name": "hubicg-station_0.1.1_arm64.deb", "sha256": "dfc4d221b7372858cdc69f6f64546c4f31b5f8a674f9b58d1b325d3863231df6"},
+        {"name": "hubicg-station-0.1.1-1.aarch64.rpm", "sha256": "e8fc0b06bd655d582211529ad2b73a11973f598d04de27d436012bfb8b365705"}
+      ],
+      "signing": {"packageSignature": "not-performed"}
+    },
+    {
+      "id": "linux-amd64",
+      "environment": "Ubuntu 24.04.5 LTS and AlmaLinux 9.8 AMD64 disposable VMs",
+      "executionRevision": "d81f18d86b30c23f10f832f945ba36bc9b66ee29",
+      "status": "passed-functional-unsigned",
+      "sourceHandoff": "docs/handoffs/I03L-linux-packaging-20261130.md",
+      "lifecycleLogs": [
+        {"family": "deb", "sha256": "b406cce6dad881eaea042e725bd000592e3db7d8a0144f2d230098c15639fd94"},
+        {"family": "rpm", "sha256": "b5911c3efadd842f7ee49ba976c62615a87b709d12a9fa2002015cd7d124b57d"}
+      ],
+      "referenceArtifacts": [
+        {"name": "hubicg-station_0.1.1_amd64.deb", "sha256": "e2539c0ae7cb429c12c60efed3d1d044fde39a5094bd828eb9947fb3ea66f41c"},
+        {"name": "hubicg-station-0.1.1-1.x86_64.rpm", "sha256": "62da24b1ee0babcd8a0809d8e62c9049e79d3c0fa86fc51f95155955aed849e9"}
+      ],
+      "signing": {"packageSignature": "not-performed"}
+    }
+  ],
+  "publication": {"authorized": false, "performed": false}
+}

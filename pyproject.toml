@@ -21,12 +21,13 @@ dependencies = []
 
 [project.scripts]
 hubicg = "hubicg.cli:main"
+hubicg-station-interface = "hubicg.station_interface:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-hubicg = ["library/manifest.json", "library/roles/*.json", "library/foundations/*.json"]
+hubicg = ["library/manifest.json", "library/roles/*.json", "library/foundations/*.json", "station_ui/*.html"]
 
 [tool.pytest.ini_options]
 addopts = "-q"

@@ -1,4 +1,4 @@
-.PHONY: test check build manifest release-candidate station-test
+.PHONY: test check build manifest release-candidate station-test station-release-test
 
 RELEASE_EPOCH ?= 1767225600
 
@@ -6,7 +6,10 @@ test:
 	python3 -m pytest
 
 station-test:
-	HUBICG_STATION_ENGINE_TESTS=1 python3 -m pytest tests/test_station_installer.py tests/test_station_openai_contract.py tests/test_station_public_agents.py tests/test_station_ui_linux.py tests/test_station_ui_windows.py tests/test_station_ui_macos.py tests/test_station_simulator.py
+	HUBICG_STATION_ENGINE_TESTS=1 python3 -m pytest tests/test_station_lifecycle.py tests/test_station_interface.py tests/test_station_linux_packages.py tests/test_station_macos_package.py tests/test_station_windows_packaging.py tests/test_station_installer.py tests/test_station_openai_contract.py tests/test_station_public_agents.py tests/test_station_ui_linux.py tests/test_station_ui_windows.py tests/test_station_ui_macos.py tests/test_station_simulator.py
+
+station-release-test:
+	python3 -m unittest tests.test_station_release_pipeline -v
 
 check:
 	python3 -m compileall -q src scripts tests

@@ -36,10 +36,25 @@ use fake tools; complete installation and desktop login still require the
 The shell engine retains experimental macOS support; macOS GUI and full Mac
 acceptance are outside this integration. No package or release version changes.
 
+The source checkout also provides a dependency-free, platform-neutral Station
+package lifecycle engine (`python -m hubicg.station_installer`) for read-only
+diagnosis/planning and transactional install, configure, upgrade, rollback and
+remove. It validates the public release manifest and artifact SHA-256 before
+reading the separate internal file manifest. The loopback-only local interface
+uses that same CLI and requires a hash-bound human confirmation before a
+mutation; it does not add a native platform package or a sessions runtime. See
+the [engine contract](docs/architecture/station-installer-engine.md#11-motor-comum-do-ciclo-de-vida-do-pacote)
+and [local interface](docs/architecture/station-local-interface.md).
+Native macOS, Windows and Linux package candidates are exercised by a separate
+[six-target release-candidate pipeline](docs/runbooks/station-release-candidate.md).
+Its output is an unsigned laboratory bundle; it does not imply Authenticode,
+Apple notarization, package signing, attestation or publication.
+
 ```sh
 python -m venv .venv
 . .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 python -m pip install .
+hubicg-station-interface --open
 hubicg --root . validate
 hubicg --root . roles list
 hubicg --root . roles verify

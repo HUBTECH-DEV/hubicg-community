@@ -28,7 +28,7 @@ PATHS = [
     ".hubicg/roles/principal-devops-engineer.json",
     ".hubicg/roles/principal-git-engineer.json", ".github/workflows/ci.yml",
     ".github/workflows/release.yml", ".github/workflows/promotion-gate.yml",
-    "Makefile",
+    "Makefile", "src/hubicg/station_interface.py", "src/hubicg/station_ui/index.html",
 ]
 
 PATHS += sorted(
@@ -51,9 +51,20 @@ PATHS += sorted(
 )
 PATHS += [
     "scripts/build_station_agents.py", ".github/workflows/station-installer.yml",
+    "src/hubicg/station_installer.py",
     "docs/architecture/station-installer-engine.md", "docs/schemas/station-event.schema.json",
+    "docs/schemas/station-package-manifest-v1.schema.json", "docs/schemas/station-package.schema.json",
+    "docs/architecture/station-local-interface.md", "docs/runbooks/station-local-interface-validation.md",
+    "docs/station-surface-capability-matrix.md",
     "docs/runbooks/station-openai-capabilities.md",
     ".github/workflows/station-macos.yml", "docs/runbooks/station-ui-macos-validation.md",
+    ".github/workflows/station-release-candidate.yml",
+    "scripts/build_station_matrix_evidence.py", "scripts/build_station_release.py",
+    "scripts/ci/run_station_windows.ps1", "scripts/ci/validate_station_linux.bash",
+    "scripts/ci/validate_station_macos.bash", "scripts/ci/validate_station_windows.ps1",
+    "tests/test_station_release_pipeline.py",
+    "docs/release/station-native-prior-evidence-20261130.json",
+    "docs/runbooks/station-release-candidate.md",
 ]
 
 

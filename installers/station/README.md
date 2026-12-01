@@ -4,6 +4,30 @@ The canonical engines are `hubicg-station.ps1` (Windows PowerShell 5.1) and
 `hubicg-station.sh` (bash). See [the event contract](../../docs/architecture/station-installer-engine.md).
 The [interfaces](ui/README.md) conduct these engines without duplicating installation logic.
 
+The platform-neutral package lifecycle is implemented once in
+`src/hubicg/station_installer.py`. It keeps the existing Bash and PowerShell
+bootstrap paths stable and adds transactional diagnose/plan/install/configure/
+upgrade/rollback/remove behavior for a verified local release. Mutating package
+operations require both the public `hubicg.station.package-manifest/1` file and
+the artifact it pins:
+
+```sh
+PYTHONPATH=src python -m hubicg.station_installer --target /tmp/hubicg-station \
+  --json diagnose --manifest /path/to/station-package-manifest.json \
+  --artifact /path/to/hubicg-station.zip
+PYTHONPATH=src python -m hubicg.station_installer --target /tmp/hubicg-station \
+  --json plan install --manifest /path/to/station-package-manifest.json \
+  --artifact /path/to/hubicg-station.zip
+```
+
+`station-package.json` inside that archive is the separate
+`hubicg.station.package/1` content manifest. It cannot replace the release
+manifest for an apply operation. See
+[section 11 of the engine contract](../../docs/architecture/station-installer-engine.md#11-motor-comum-do-ciclo-de-vida-do-pacote)
+for the integrity chain, backups, interruption recovery and compatibility
+rules. Native launchers, GUI wiring and distributable platform packages remain
+later work.
+
 From a Community checkout, generate the agent artifact first (Python 3.11+):
 
 ```sh
@@ -54,3 +78,15 @@ Run `make station-test` for isolated engine/interface tests. They use fake
 executables and temporary HOME/configuration paths, without real login,
 downloads or workstation installation. Real VM/login acceptance is separate
 in the runbooks, and remains required before claiming full real installation.
+
+Native macOS `.pkg` development builds, their pre-extraction verifier,
+architecture-specific receipts and removal adapter are documented in
+[`macos/README.md`](macos/README.md). They use the common package lifecycle
+engine and keep unsigned/cross-architecture evidence distinct from native
+acceptance.
+
+Windows per-user source bundles are documented in
+[`windows/README.md`](windows/README.md), and native Debian/RPM packages in
+[`linux/README.md`](linux/README.md). The six-target CI assembly, SBOM,
+checksums and unsigned provenance gate are documented in
+[`../../docs/runbooks/station-release-candidate.md`](../../docs/runbooks/station-release-candidate.md).

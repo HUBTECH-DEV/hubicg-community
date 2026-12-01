@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hubtech.dev/schemas/station/station-package-manifest-v1.schema.json",
+  "title": "HubICG Station Package Manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "package",
+    "community",
+    "compatibility",
+    "artifacts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hubicg.station.package-manifest/1"
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "engineVersion",
+        "createdAt"
+      ],
+      "properties": {
+        "name": {
+          "const": "hubicg-station"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+        },
+        "engineVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "community": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "commit"
+      ],
+      "properties": {
+        "repository": {
+          "const": "HUBTECH-DEV/hubicg-community"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "release": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stationEventContract",
+        "stationAnswersContract",
+        "policyApiVersions"
+      ],
+      "properties": {
+        "stationEventContract": {
+          "const": "hubicg.station.event/1"
+        },
+        "stationAnswersContract": {
+          "const": "hubicg.station.answers/1"
+        },
+        "policyApiVersions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "none",
+              "hubicg.enterprise.active-policy/v1"
+            ]
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "os",
+          "arch",
+          "format",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          },
+          "os": {
+            "enum": [
+              "windows",
+              "linux",
+              "macos"
+            ]
+          },
+          "arch": {
+            "enum": [
+              "amd64",
+              "arm64"
+            ]
+          },
+          "format": {
+            "enum": [
+              "zip",
+              "tar.gz",
+              "pkg",
+              "msi",
+              "deb",
+              "rpm"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sbomRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "signatureBundleRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    }
+  }
+}

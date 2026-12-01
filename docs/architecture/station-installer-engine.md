@@ -459,3 +459,139 @@ do Desktop depende da pessoa na sessão gráfica; SSH não é evidência de logi
 - A ordem das chaves dentro dos objetos JSON.
 - `stderr`.
 - Variáveis `HUBICG_STATION_TEST_*`: ganchos de teste automatizado, nunca usados em produção.
+
+---
+
+## 11. Motor comum do ciclo de vida do pacote
+
+O núcleo multiplataforma `src/hubicg/station_installer.py` gerencia o pacote
+local da Station depois que um adaptador de plataforma disponibiliza o artefato
+de release. Ele mantém intactos os bootstraps Bash e PowerShell: esses caminhos
+continuam responsáveis por ferramentas e contas, enquanto o núcleo comum
+implementa diagnóstico, plano, instalação, configuração inicial, upgrade,
+rollback e remoção. GUI, download e empacotamento nativo são etapas posteriores.
+
+Invocação a partir de um checkout Community:
+
+```sh
+# Validação completa e read-only do release
+PYTHONPATH=src python -m hubicg.station_installer \
+  --target /caminho/da/station --json diagnose \
+  --manifest station-package-manifest.json --artifact hubicg-station.zip
+
+# Plano read-only
+PYTHONPATH=src python -m hubicg.station_installer \
+  --target /caminho/da/station --json plan install \
+  --manifest station-package-manifest.json --artifact hubicg-station.zip
+
+# Aplicação; configure e upgrade usam a mesma dupla de argumentos
+PYTHONPATH=src python -m hubicg.station_installer \
+  --target /caminho/da/station --json install \
+  --manifest station-package-manifest.json --artifact hubicg-station.zip
+
+PYTHONPATH=src python -m hubicg.station_installer \
+  --target /caminho/da/station --json rollback [--backup-id ID]
+PYTHONPATH=src python -m hubicg.station_installer \
+  --target /caminho/da/station --json remove
+```
+
+`diagnose` e `plan` não criam destino, estado, lock, log, journal, backup,
+staging nem arquivo temporário. Operações de aplicação mantêm logs JSONL
+sanitizados em `<target>/.hubicg-station/logs/`, salvo quando `--log-file`
+define outro caminho.
+
+### 11.1 Compatibilidade dos eventos e respostas
+
+O núcleo emite o mesmo envelope `hubicg.station.event/1`. As adições são:
+
+- `run_start.data` recebe `operation`, `manifestSchema`, `packageVersion`,
+  `packageHash` e `stateRevision`;
+- as etapas são `environment`, `package`, `state` e `operation`;
+- dados de manifesto externo, manifesto interno, backup e recuperação ficam em
+  `data`;
+- plano de rollback e remoção usa o status existente `would_update` com a
+  operação explícita em `data.operation`.
+
+Nenhum campo, tipo, status ou código existente foi removido ou mudou de
+significado. `hubicg.station.answers/1` também permanece inalterado; este núcleo
+não coleta credenciais nem respostas interativas. Consumidores podem verificar
+os contratos sem tocar no disco:
+
+```sh
+python -m hubicg.station_installer --contract-version
+python -m hubicg.station_installer --answers-contract-version
+```
+
+### 11.2 Duas camadas de manifesto e integridade
+
+As camadas têm responsabilidades diferentes e não são intercambiáveis:
+
+1. **Manifesto público de release** —
+   `hubicg.station.package-manifest/1`, validado pelo schema normativo
+   [`station-package-manifest-v1.schema.json`](../schemas/station-package-manifest-v1.schema.json).
+   Fixa origem/commit Community, versão do pacote e motor, contratos públicos,
+   plataforma, arquitetura, formato, tamanho e SHA-256 do artefato. Instalação,
+   configuração e upgrade exigem `--manifest` e `--artifact`; não aceitam um
+   diretório já extraído como substituto.
+2. **Manifesto interno de conteúdo** — `hubicg.station.package/1`, em
+   `station-package.json` dentro do artefato, descrito por
+   [`station-package.schema.json`](../schemas/station-package.schema.json).
+   Fixa caminho, classe, tamanho, SHA-256 e modo de cada arquivo. A opção
+   `diagnose --package DIR` existe apenas para laboratório/análise de uma árvore
+   já extraída e não autoriza aplicação.
+
+O encadeamento executado é:
+
+```text
+package-manifest/1 + compatibilidade de motor/event/answers/plataforma
+  -> tamanho e SHA-256 do artefato de release
+  -> leitura segura do índice ZIP ou TAR.GZ, ainda sem extrair
+  -> package/1 interno + conjunto exato de entradas
+  -> tamanho e SHA-256 de cada arquivo interno por streaming
+  -> materialização temporária somente em modo apply
+  -> nova validação interna -> staging -> backup -> ativação
+```
+
+Assim, divergência no artefato falha antes de extração ou execução; divergência
+no conteúdo interno falha antes de staging ou alteração do destino. Entradas
+extras, ausentes, duplicadas, com travessia, symlink ou tipo especial são
+recusadas. `zip` e `tar.gz` são os formatos extraíveis pelo núcleo comum.
+`pkg`, `msi`, `deb` e `rpm` permanecem no contrato de release, mas exigem os
+adaptadores de plataforma posteriores e hoje terminam como incompatíveis sem
+execução.
+
+O estado ativo registra separadamente o hash do manifesto público, o SHA-256 do
+artefato e o hash do manifesto interno. Assinatura ou referência de proveniência
+é metadado adicional e não substitui o hash do artefato. Nenhuma credencial faz
+parte de qualquer manifesto.
+
+### 11.3 Estado, configuração e recuperação
+
+O diretório `<target>/.hubicg-station/` contém somente dados do motor:
+
+```text
+state.json                 release, artefato, conteúdo ativo e revisão
+transaction.json           marcador temporário de operação interrompida
+journal.jsonl              journal append-only encadeado por SHA-256
+backups/<id>/backup.json   snapshot versionado e hashes
+backups/<id>/payload/      arquivos de programa restauráveis
+staging/                   bytes verificados antes da ativação
+logs/                      eventos sanitizados das aplicações
+```
+
+Antes de instalação, upgrade, rollback ou remoção, o motor recusa drift nos
+arquivos gerenciados e cria backup verificável. A transação é gravada antes do
+primeiro efeito. Se o processo terminar no meio, `diagnose` apenas reporta
+`recoveryNeeded`; a próxima operação mutável restaura o backup anterior e só
+então recalcula e executa a intenção. Falha capturada faz rollback imediato.
+
+`configure` apenas semeia arquivos ausentes. Arquivo de configuração
+preexistente é preservado, e um arquivo criado pelo motor passa a ser estado do
+usuário: upgrade, rollback e remove nunca o substituem nem o excluem. Arquivo de
+programa preexistente ou alterado também é preservado, mas bloqueia a operação
+porque sua propriedade não pode ser inferida.
+
+Rollback aceita `--backup-id` explícito ou escolhe o backup mais recente cujo
+pacote difere do estado ativo. O próprio rollback cria backup reverso. Remoção
+apaga somente arquivos de programa registrados e intactos; configuração,
+backups, journal e logs permanecem disponíveis para restauração e auditoria.

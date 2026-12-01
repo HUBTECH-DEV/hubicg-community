@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hubtech.dev/schemas/station/station-package.schema.json",
+  "title": "HubICG Station Internal Content Manifest",
+  "description": "Internal file manifest carried inside an artifact. It does not replace the public hubicg.station.package-manifest/1 release manifest.",
+  "type": "object",
+  "required": ["schema", "packageVersion", "minimumEngineVersion", "contracts", "files"],
+  "properties": {
+    "schema": { "const": "hubicg.station.package/1" },
+    "packageVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "minimumEngineVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "contracts": {
+      "type": "object",
+      "required": ["events", "answers"],
+      "properties": {
+        "events": { "const": "hubicg.station.event/1" },
+        "answers": { "const": "hubicg.station.answers/1" }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["path", "kind", "sha256", "size"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(app|config)/[^\\\\]*$"
+          },
+          "kind": { "enum": ["program", "configuration"] },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size": { "type": "integer", "minimum": 0 },
+          "mode": { "enum": ["0644", "0755"] }
+        }
+      }
+    }
+  }
+}
